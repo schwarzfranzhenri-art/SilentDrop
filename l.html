@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Anonyme Social Plattform</title>
+    <style>
+        body {
+            font-family: Arial;
+            max-width: 600px;
+            margin: auto;
+            padding: 20px;
+        }
+        textarea {
+            width: 100%;
+            height: 60px;
+        }
+        button {
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+        .post {
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin-top: 15px;
+            border-radius: 5px;
+        }
+        .comment {
+            margin-top: 8px;
+            padding: 6px;
+            background: #f5f5f5;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+        .likes {
+            color: gray;
+            font-size: 0.8em;
+        }
+        .comment-input {
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<h2>🕶️ Anonyme Posts</h2>
+
+<textarea id="content" placeholder="Schreibe etwas..."></textarea>
+<br><br>
+<button onclick="addPost()">Posten</button>
+
+<hr>
+
+<div id="posts"></div>
+
+<script>
+    let posts = JSON.parse(localStorage.getItem("posts")) || [];
+
+    function savePosts() {
+        localStorage.setItem("posts", JSON.stringify(posts));
+    }
+
+    function renderPosts() {
+        const container = document.getElementById("posts");
+        container.innerHTML = "";
+
+        posts.slice().reverse().forEach((post, reversedIndex) => {
+            const realIndex = posts.length - 1 - reversedIndex;
+
+            const div = document.createElement("div");
+            div.className = "post";
+
+            let commentsHTML = "";
+            post.comments.forEach((comment, commentIndex) => {
+                commentsHTML += `
+                    <div class="comment">
+                        ${comment.text}
+                        <div class="likes">
+                            ❤️ ${comment.likes} |
+                            <a href="#" onclick="likeComment(${realIndex}, ${commentIndex})">Liken</a>
+                        </div>
+                    </div>
+                `;
+            });
+
+            div.innerHTML = `
+                <p>${post.content}</p>
+                <div class="likes">
+                    ❤️ ${post.likes} Likes |
+                    <a href="#" onclick="likePost(${realIndex})">Liken</a> |
+                    ${post.date}
+                </div>
+
+                ${commentsHTML}
+
+                <div class="comment-input">
+                    <textarea id="comment-${realIndex}" placeholder="Kommentar schreiben..."></textarea>
+                    <br>
+                    <button onclick="addComment(${realIndex})">Kommentieren</button>
+                </div>
+            `;
+
+            container.appendChild(div);
+        });
+    }
+
+    function addPost() {
+        const content = document.getElementById("content").value.trim();
+        if (!content) return;
+
+        posts.push({
+            content: content,
+            likes: 0,
+            date: new Date().toLocaleString(),
+            comments: []
+        });
+
+        document.getElementById("content").value = "";
+        savePosts();
+        renderPosts();
+    }
+
+    function likePost(index) {
+        posts[index].likes++;
+        savePosts();
+        renderPosts();
+    }
+
+    function addComment(postIndex) {
+        const textarea = document.getElementById(`comment-${postIndex}`);
+        const text = textarea.value.trim();
+        if (!text) return;
+
+        posts[postIndex].comments.push({
+            text: text,
+            likes: 0
+        });
+
+        textarea.value = "";
+        savePosts();
+        renderPosts();
+    }
+
+    function likeComment(postIndex, commentIndex) {
+        posts[postIndex].comments[commentIndex].likes++;
+        savePosts();
+        renderPosts();
+    }
+
+    renderPosts();
+</script>
+
+</body>
+</html>
